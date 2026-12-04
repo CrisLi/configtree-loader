@@ -94,11 +94,12 @@ jobs:
         if: steps.tag_check.outputs.exists == 'false'
         run: npm run build
 
-      # Trusted Publishing (OIDC, no NPM_TOKEN) needs npm 11.5.1 or later; Node 22 ships npm 10.
+      # Trusted Publishing (OIDC, no NPM_TOKEN) and `npm stage` need a newer npm than Node 22 ships.
       - name: Update npm
         if: steps.tag_check.outputs.exists == 'false'
         run: npm install -g npm@latest
 
-      - name: Publish to npm
+      # Staged: the version goes live only after a maintainer approves it on npmjs.com with 2FA.
+      - name: Stage publish to npm
         if: steps.tag_check.outputs.exists == 'false'
-        run: npm publish --provenance --access public
+        run: npm stage publish --provenance --access public
