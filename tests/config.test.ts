@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { _buildConfig } from "../src/config.js";
 
 // ---------------------------------------------------------------------------
@@ -175,5 +175,37 @@ describe("_buildConfig — invalid or malformed yaml", () => {
     expect(() => _buildConfig(yamlPath)).toThrow(
       "configtree-loader: app.yaml must be a YAML mapping",
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The config singleton is read on first use, not at import
+// ---------------------------------------------------------------------------
+
+describe("config — lazy singleton", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("reads no file and prints nothing when only imported", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.resetModules();
+    await import("../src/index.js");
+    expect(info).not.toHaveBeenCalled();
+  });
+
+  it("loads app.yaml once, on first use, and acts like a plain object", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.stubEnv("APP_CONFIG_FILE", writeYaml("app.yaml", "port: 8080\n"));
+    vi.resetModules();
+    const { config } = await import("../src/index.js");
+
+    expect(config["port"]).toBe(8080);
+    expect("port" in config).toBe(true);
+    expect({ ...config }).toEqual({ port: 8080, configtreeValues: {} });
+    expect(JSON.parse(JSON.stringify(config))).toEqual({ port: 8080, configtreeValues: {} });
+    expect(info).toHaveBeenCalledTimes(1);
   });
 });

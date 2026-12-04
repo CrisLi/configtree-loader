@@ -75,9 +75,26 @@ export function _buildConfig(filePath: string): AppConfig {
 }
 
 // ---------------------------------------------------------------------------
-// Singleton — loaded once at import time
+// Singleton — loaded once, on first use
 // ---------------------------------------------------------------------------
 
-export const config: AppConfig = _buildConfig(
-  process.env["APP_CONFIG_FILE"] ?? resolve(process.cwd(), "config/app.yaml"),
-);
+let loaded: AppConfig | undefined;
+const load = (): AppConfig =>
+  (loaded ??= _buildConfig(
+    process.env["APP_CONFIG_FILE"] ?? resolve(process.cwd(), "config/app.yaml"),
+  ));
+
+/**
+ * Reads app.yaml the first time a property is used, not at import: a program that only
+ * imports loadConfigTree reads no file and prints nothing.
+ */
+export const config: AppConfig = new Proxy({} as AppConfig, {
+  get: (_target, key): unknown => Reflect.get(load(), key),
+  has: (_target, key) => Reflect.has(load(), key),
+  ownKeys: () => Reflect.ownKeys(load()),
+  // The empty target has none of these keys, so each descriptor must be configurable.
+  getOwnPropertyDescriptor: (_target, key) => {
+    const descriptor = Reflect.getOwnPropertyDescriptor(load(), key);
+    return descriptor && { ...descriptor, configurable: true };
+  },
+});

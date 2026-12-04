@@ -148,7 +148,7 @@ const config = await loadConfigTree(["/etc/config/db", "/etc/config/kafka", "/et
 
 ### How it works
 
-On import, `config` reads a YAML file (default: `config/app.yaml` relative to `process.cwd()`), merges any configtree directories listed under the `configtrees` key, and exposes the result as an `AppConfig` object.
+The first time you use a property of `config`, it reads a YAML file (default: `config/app.yaml` relative to `process.cwd()`), merges any configtree directories listed under the `configtrees` key, and exposes the result as an `AppConfig` object. It reads the file once; later uses return the same values. A program that imports only `loadConfigTree` reads no file and prints nothing (v0.3.2+; before that, the file was read at import).
 
 ```typescript
 import { config } from "configtree-loader";
@@ -193,13 +193,13 @@ APP_CONFIG_FILE=/path/to/custom.yaml node dist/server.js
 
 If the file is missing (ENOENT), `config` silently returns `{ configtreeValues: {} }` — no exception is thrown.
 
-### Side-effect-on-import and test environments
+### Test environments
 
-Because `config` is evaluated at import time, point `APP_CONFIG_FILE` to a fixture before importing in tests:
+`config` reads its file on first use, so set `APP_CONFIG_FILE` before the first property access. Because the result is kept for the life of the module, a test that needs another file must load a fresh module:
 
 ```typescript
-// In your test setup or at the top of the test file (before importing config)
 process.env["APP_CONFIG_FILE"] = "/path/to/test-config.yaml";
+vi.resetModules(); // vitest; jest has jest.resetModules()
 
 const { config } = await import("configtree-loader");
 ```
