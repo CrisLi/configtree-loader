@@ -17,10 +17,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
@@ -55,7 +55,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Read version from package.json
         id: version
@@ -72,7 +72,7 @@ jobs:
 
       - name: Create tag and GitHub release
         if: steps.tag_check.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.value }}
           name: v${{ steps.version.outputs.value }}
@@ -80,7 +80,7 @@ jobs:
 
       - name: Setup Node.js
         if: steps.tag_check.outputs.exists == 'false'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -94,8 +94,11 @@ jobs:
         if: steps.tag_check.outputs.exists == 'false'
         run: npm run build
 
+      # Trusted Publishing (OIDC, no NPM_TOKEN) needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - name: Update npm
+        if: steps.tag_check.outputs.exists == 'false'
+        run: npm install -g npm@latest
+
       - name: Publish to npm
         if: steps.tag_check.outputs.exists == 'false'
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
