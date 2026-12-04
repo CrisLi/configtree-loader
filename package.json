@@ -14,7 +14,7 @@
   "author": "CrisLi",
   "repository": {
     "type": "git",
-    "url": "https://github.com/CrisLi/configtree-loader"
+    "url": "git+https://github.com/CrisLi/configtree-loader.git"
   },
   "type": "module",
   "exports": {
